@@ -15,6 +15,7 @@ import { css } from '@emotion/css';
 
 import { useReopenAccountMutation, useUpdateAccountMutation } from '#accounts';
 import { isAccountFailedSync } from '#accounts/syncStatus';
+import { useForeignCurrencyOf } from '#hooks/useAccountCurrencies';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useUpdatedAccounts } from '#hooks/useUpdatedAccounts';
 import { openAccountCloseModal, pushModal } from '#modals/modalsSlice';
@@ -38,6 +39,7 @@ type AccountRowProps = {
 
 export function AccountRow({ account, isClosed }: AccountRowProps) {
   const { t } = useTranslation();
+  const currency = useForeignCurrencyOf(account);
   const dispatch = useDispatch();
   const location = useLocation();
   const syncingAccountIds = useSelector(state => state.account.accountsSyncing);
@@ -197,6 +199,7 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               )}
               <SidebarBalance
                 binding={bindings.accountBalance(account.id)}
+                currency={currency}
                 style={{
                   fontSize: 12,
                   color:

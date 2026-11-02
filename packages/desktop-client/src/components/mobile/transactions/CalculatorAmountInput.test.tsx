@@ -9,12 +9,15 @@ import { mergeSyncedPrefs } from '#prefs/prefsSlice';
 import { CalculatorAmountInput } from './CalculatorAmountInput';
 import type { CalculatorAmountInputProps } from './CalculatorAmountInput';
 
-function setup(prefs: Parameters<typeof mergeSyncedPrefs>[0] = {}) {
+function setup(
+  prefs: Parameters<typeof mergeSyncedPrefs>[0] = {},
+  props: Partial<CalculatorAmountInputProps> = {},
+) {
   const store = createTestAppStore();
   store.dispatch(mergeSyncedPrefs(prefs));
   render(
     <TestProviders store={store}>
-      <CalculatorAmountInput value={0} autoFocus />
+      <CalculatorAmountInput value={0} autoFocus {...props} />
     </TestProviders>,
   );
   const input = screen.getByTestId<HTMLInputElement>('amount-input');
@@ -132,6 +135,43 @@ describe('CalculatorAmountInput', () => {
     fireEvent.click(screen.getByText('5'));
     fireEvent.click(screen.getByText('Apply'));
     expect(onChange).toHaveBeenCalledWith(125.05);
+  });
+
+  describe('with an account currency', () => {
+    afterEach(() => {
+      setNumberFormat({ format: 'comma-dot', hideFraction: false });
+    });
+
+    it('keeps the decimals of an account currency when the budget hides them', () => {
+      const { input, press } = setup(
+        {
+          numberFormat: 'dot-comma',
+          hideFraction: 'true',
+          defaultCurrencyCode: 'VND',
+        },
+        { value: 12.5, currency: 'USD' },
+      );
+      expect(input).toHaveValue('12,50');
+      press('7');
+      expect(input).toHaveValue('125,07');
+    });
+
+    it('hides the decimals of the budget currency when the budget hides them', () => {
+      const { input } = setup(
+        { numberFormat: 'dot-comma', hideFraction: 'true' },
+        { value: 12.5 },
+      );
+      expect(input).toHaveValue('13');
+    });
+
+    it('takes typed digits as whole units of a currency with no decimals', () => {
+      const { input, press } = setup(
+        { defaultCurrencyCode: 'USD' },
+        { currency: 'VND' },
+      );
+      press('123');
+      expect(input).toHaveValue('123');
+    });
   });
 
   describe('with a space-comma number format', () => {

@@ -24,6 +24,7 @@ import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { evalArithmetic } from '@actual-app/core/shared/arithmetic';
+import { isForeignCurrency } from '@actual-app/core/shared/currencies';
 import { isIOS } from '@actual-app/core/shared/platform';
 import {
   amountToInteger,
@@ -93,6 +94,8 @@ export type CalculatorAmountInputProps = {
   autoFocusDelay?: number;
   autoFocusIndirect?: boolean;
   disabled?: boolean;
+  // The currency of the amount when it is not the currency of the budget
+  currency?: string | null;
 };
 
 const placeholderClassName = css({
@@ -127,6 +130,7 @@ export const CalculatorAmountInput = memo(function CalculatorAmountInput({
   onEnter,
   variant = 'normal',
   keyboardHeader,
+  currency,
   ...props
 }: CalculatorAmountInputProps) {
   const { t } = useTranslation();
@@ -139,10 +143,18 @@ export const CalculatorAmountInput = memo(function CalculatorAmountInput({
     isIOS ? !(autoFocusIndirect && value === 0) : true,
   );
 
-  const format = useFormat();
+  // A foreign currency amount shows the decimals of its own currency, and
+  // the hide-decimals setting of the budget does not apply to it
+  const format = useFormat(currency);
   const [hideFraction] = useSyncedPref('hideFraction');
+  const [defaultCurrencyCode] = useSyncedPref('defaultCurrencyCode');
+  const isOtherCurrency = isForeignCurrency({
+    currency,
+    baseCurrency: defaultCurrencyCode || '',
+  });
   const autoDecimals =
-    String(hideFraction) !== 'true' && format.currency.decimalPlaces !== 0;
+    (isOtherCurrency || String(hideFraction) !== 'true') &&
+    format.currency.decimalPlaces !== 0;
   // Thousands are grouped with a space in some number formats, which reads as
   // a gap between two numbers in an expression
   const formatInteger = useCallback(

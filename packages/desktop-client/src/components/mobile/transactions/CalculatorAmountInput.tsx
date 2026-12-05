@@ -28,7 +28,6 @@ import { isForeignCurrency } from '@actual-app/core/shared/currencies';
 import { isIOS } from '@actual-app/core/shared/platform';
 import {
   amountToInteger,
-  appendDecimals,
   currencyToInteger,
   getNumberFormat,
 } from '@actual-app/core/shared/util';
@@ -44,6 +43,7 @@ import { useFormat } from '#hooks/useFormat';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 
 import { CalculatorKeyboard } from './CalculatorKeyboard';
+import { appendFieldDecimals } from './fieldAmount';
 
 export const calculatorAmountLargeStyle = {
   ...styles.veryLargeText,
@@ -312,7 +312,12 @@ export const CalculatorAmountInput = memo(function CalculatorAmountInput({
   ) => {
     const edit =
       autoDecimals && caret !== null && isNumberEdit(expression, rawText)
-        ? formatNumberAtCaret(rawText, caret, inputType)
+        ? formatNumberAtCaret({
+            text: rawText,
+            caret,
+            inputType,
+            currencyCode: (isOtherCurrency && currency) || null,
+          })
         : null;
     if (edit) {
       setCaret(edit.caret);
@@ -541,7 +546,21 @@ const NUMBER_CHAR = /[^-+*/^() ]/;
 // Typed digits fill in from the cents, like the amount input this replaces:
 // 1, 2, 3 reads 1.23. A number right after *, / or ^ is left as typed, so
 // "* 2" doubles instead of multiplying by 0.02.
-function formatNumberAtCaret(text: string, caret: number, inputType: string) {
+function formatNumberAtCaret({
+  text,
+  caret,
+  inputType,
+  currencyCode,
+}: {
+  text: string;
+  caret: number;
+  inputType: string;
+  // A foreign currency fills the decimals of its own currency, and the
+  // hide-decimals setting of the budget does not apply to it
+  currencyCode: string | null;
+}) {
+  const appendDecimals = (digits: string) =>
+    appendFieldDecimals({ text: digits, hideDecimals: false, currencyCode });
   const { start, end, isFactor } = findNumber(text, caret, caret);
   if (isFactor) {
     return null;
